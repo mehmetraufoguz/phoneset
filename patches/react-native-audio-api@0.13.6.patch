@@ -1,3 +1,38 @@
+diff --git a/common/cpp/audioapi/core/utils/buffer/BufferProcessorBase.cpp b/common/cpp/audioapi/core/utils/buffer/BufferProcessorBase.cpp
+index b3be7c71e05b6e830fff06f086ee5e6b3b75c066..801393396a6f9ec144e4e051ecded990917e2d43 100644
+--- a/common/cpp/audioapi/core/utils/buffer/BufferProcessorBase.cpp
++++ b/common/cpp/audioapi/core/utils/buffer/BufferProcessorBase.cpp
+@@ -81,6 +81,9 @@ void BufferProcessorBase::renderInterpolated(
+     const CursorState state = advance(rate);
+     if (state.atEndOfBuffer) {
+       output->zero(writeIndex, framesLeft - i);
++      // The cursor has just passed the end of the last buffer. Let go of that buffer here, as renderBlock does:
++      // kept, its ended event never fires, and the next buffer to arrive is read with a position past the end.
++      shouldProcessFurther();
+       return;
+     }
+ 
+diff --git a/common/cpp/audioapi/core/utils/buffer/QueueBufferProcessor.cpp b/common/cpp/audioapi/core/utils/buffer/QueueBufferProcessor.cpp
+index b46af66d3773f6009e92554dcc1a806f1b6e2236..98a12758f1e3deab3ecd7a09a57030bb04def75f 100644
+--- a/common/cpp/audioapi/core/utils/buffer/QueueBufferProcessor.cpp
++++ b/common/cpp/audioapi/core/utils/buffer/QueueBufferProcessor.cpp
+@@ -1,5 +1,6 @@
+ #include <audioapi/core/utils/buffer/QueueBufferProcessor.h>
+ 
++#include <algorithm>
+ #include <cstddef>
+ #include <iterator>
+ #include <list>
+@@ -20,7 +21,8 @@ CursorState QueueBufferProcessor::advance(double rate) {
+ 
+   const size_t bufferSize = buffers_->front().second->getSize();
+   const double currentPos = position_;
+-  const auto index = static_cast<size_t>(currentPos);
++  // Never past the last sample, whatever the position says.
++  const auto index = std::min(static_cast<size_t>(currentPos), bufferSize - 1);
+   const auto factor = static_cast<float>(currentPos - static_cast<double>(index));
+ 
+   size_t nextIndex = index + 1;
 diff --git a/ios/audioapi/ios/system/AudioEngine.h b/ios/audioapi/ios/system/AudioEngine.h
 index 71279285cf833428f31e1f9c33d05b33c5c15b74..ad0533af7fff9240b84e79aa1fd472a34951fce6 100644
 --- a/ios/audioapi/ios/system/AudioEngine.h
