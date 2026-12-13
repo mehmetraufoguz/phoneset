@@ -52,7 +52,16 @@ export default function Settings() {
         <NavRow
           p={p}
           label="Camera subscription"
-          value={held ? (plan === null ? "Subscribed" : `Subscribed · ${plan}`) : "Not subscribed"}
+          value={
+            // Nothing is claimed until the store has answered.
+            entitlement._tag === "Unknown"
+              ? undefined
+              : held
+                ? plan === null
+                  ? "Subscribed"
+                  : `Subscribed · ${plan}`
+                : "Not subscribed"
+          }
           onPress={() => router.push("/subscription")}
         />
       )}

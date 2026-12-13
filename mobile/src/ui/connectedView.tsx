@@ -1,10 +1,15 @@
-import { Effect } from "effect"
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native"
-import { Session, type SessionState, type StreamStatus, type VideoStatus } from "../core/session"
+import {
+  NEEDS_SUBSCRIPTION,
+  Session,
+  type SessionState,
+  type StreamStatus,
+  type VideoStatus
+} from "../core/session"
 import { modesOfFormat, tiersOffered } from "../core/videoModes"
 import { detailOf } from "./cameraStatus"
 import { act, usePalette } from "./hooks"
-import { Label, NavRow, Segments } from "./parts"
+import { Label, NavRow, PrimaryButton, Segments } from "./parts"
 
 type Palette = ReturnType<typeof usePalette>
 type Connected = Extract<SessionState, { _tag: "Connected" }>
@@ -94,31 +99,32 @@ function Tile({
 export function ConnectedView({
   state,
   autoDimSeconds,
+  subscribed,
   onDim,
+  onPlans,
   onMore,
   onDisconnect
 }: {
   readonly state: Connected
   readonly autoDimSeconds: number
+  readonly subscribed: boolean
   readonly onDim: () => void
+  readonly onPlans: () => void
   readonly onMore: () => void
   readonly onDisconnect: () => void
 }) {
   const p = usePalette()
-  const v = state.video
+  // The refusal for want of a subscription stays on the session until the camera is switched again: once one is
+  // bought it is not shown any more.
+  const refused = state.video.error === NEEDS_SUBSCRIPTION
+  const v = refused && subscribed ? { ...state.video, error: null } : state.video
 
   // The sizes and rates this phone and PC offer (known once the camera has been on): a picture that is not offered is greyed.
   const offered = v.report === null ? null : tiersOffered(modesOfFormat(v.report.offered, v.format))
   const available = (height: number, fps: number) =>
     offered === null || offered.some((t) => t.height === height && t.maxFps >= fps)
 
-  const pick = (height: number, fps: number) =>
-    act(
-      Effect.gen(function* () {
-        if (v.quality !== height) yield* Session.use((s) => s.setQuality(height))
-        if (v.rate !== fps) yield* Session.use((s) => s.setRate(fps))
-      })
-    )
+  const pick = (height: number, fps: number) => act(Session.use((s) => s.setPicture(height, fps)))
 
   const picked = PRESETS.find((x) => x.height === v.quality && x.fps === v.rate)?.key ?? null
   const detail = detailOf(v)
@@ -180,6 +186,9 @@ export function ConnectedView({
         disabled={v.busy || v.unavailable !== null}
         onChange={(on) => act(Session.use((s) => s.setVideo(on)))}
       >
+        {refused && !subscribed ? (
+          <PrimaryButton label="See camera plans" onPress={onPlans} />
+        ) : null}
         {v.on ? (
           <View style={styles.cameraBody}>
             <Label p={p} text="PICTURE" />

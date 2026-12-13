@@ -32,7 +32,7 @@ export default function More() {
     >
       {state._tag === "Connected" ? <ConnectedOptions state={state} p={p} /> : null}
       {FREE_BUILD ? null : (
-        <NavRow p={p} label="Camera subscription" onPress={() => router.push("/settings")} />
+        <NavRow p={p} label="Camera subscription" onPress={() => router.push("/subscription")} />
       )}
       <NavRow p={p} label="How it works" onPress={() => router.push("/help")} />
     </ScrollView>

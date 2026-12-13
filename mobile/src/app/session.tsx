@@ -1,19 +1,33 @@
 import { Button, FieldGroup, Host, Text } from "@expo/ui"
 import { useKeepAwake } from "expo-keep-awake"
-import { useRouter } from "expo-router"
+import { useIsFocused, useRouter } from "expo-router"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ScrollView, View } from "react-native"
+import { allowedAt } from "../core/entitlement"
 import { Session } from "../core/session"
 import { ConnectedView } from "../ui/connectedView"
 import { DimScreen } from "../ui/dimScreen"
-import { act, BRAND, useColors, usePalette, useScreenChoices, useSessionState } from "../ui/hooks"
+import {
+  act,
+  BRAND,
+  useColors,
+  useEntitlement,
+  usePalette,
+  useScreenChoices,
+  useSessionState
+} from "../ui/hooks"
 
 export default function SessionScreen() {
   const router = useRouter()
   const state = useSessionState()
   const colors = useColors()
   const palette = usePalette()
-  const { autoDimSeconds } = useScreenChoices()
+  const entitlement = useEntitlement()
+  // More and Settings open over this screen: the Dim screen time may have been changed there, so it is read again
+  // each time this screen comes back to the front.
+  const focused = useIsFocused()
+  const [visits, setVisits] = useState(0)
+  const { autoDimSeconds } = useScreenChoices(visits)
 
   // The phone is a live microphone here: keep it awake while this screen is open.
   useKeepAwake()
@@ -37,12 +51,18 @@ export default function SessionScreen() {
     else setDimmed(false)
   }, [cameraOn])
 
+  // Never over another screen: touches there do not reach this one, so the wait would run out under the person's hands.
+  useEffect(() => {
+    if (focused) setVisits((n) => n + 1)
+    else setDimmed(false)
+  }, [focused])
+
   const arm = useCallback(() => {
     clearTimeout(idle.current)
-    if (cameraOn && autoDimSeconds > 0 && !dimmed) {
+    if (cameraOn && focused && autoDimSeconds > 0 && !dimmed) {
       idle.current = setTimeout(() => setDimmed(true), autoDimSeconds * 1000)
     }
-  }, [cameraOn, autoDimSeconds, dimmed])
+  }, [cameraOn, focused, autoDimSeconds, dimmed])
 
   useEffect(() => {
     arm()
@@ -56,12 +76,18 @@ export default function SessionScreen() {
           <ConnectedView
             state={state}
             autoDimSeconds={autoDimSeconds}
+            subscribed={allowedAt(entitlement, Date.now())}
+            onPlans={() => router.push("/subscription")}
             onDim={() => setDimmed(true)}
             onMore={() => router.push("/more")}
             onDisconnect={disconnect}
           />
         </ScrollView>
-        <DimScreen visible={dimmed && cameraOn} since={since} onWake={() => setDimmed(false)} />
+        <DimScreen
+          visible={dimmed && cameraOn && focused}
+          since={since}
+          onWake={() => setDimmed(false)}
+        />
       </View>
     )
   }

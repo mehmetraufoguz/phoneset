@@ -42,6 +42,9 @@ import { type PairedPc, PairedPcs, type PhoneIdentity } from "./storage"
 import { runVideo, type VideoReport } from "./videoChannel"
 import { DEFAULT_PREFS, type VideoFormat } from "./videoModes"
 
+/** Why the camera stayed off for someone without a subscription; the screen puts a way to the plans under it. */
+export const NEEDS_SUBSCRIPTION = "The camera is a subscription."
+
 export interface StreamStatus {
   readonly on: boolean
   /** A request is in flight. */
@@ -160,6 +163,8 @@ export class Session extends Context.Service<
     /** Picks the size (the picture's height) and the frame rate; while the camera is on it starts again with them. */
     readonly setQuality: (height: number) => Effect.Effect<void>
     readonly setRate: (fps: number) => Effect.Effect<void>
+    /** Picks both at once, so the camera starts again only once. */
+    readonly setPicture: (height: number, fps: number) => Effect.Effect<void>
     /** Picks the format: left to the app, or one codec (the picture starts again if the camera is on). */
     readonly setFormat: (format: VideoFormat) => Effect.Effect<void>
     /** Puts the camera choices of the connected PC back to the defaults and forgets what was saved for it. */
@@ -537,9 +542,7 @@ function makeSession() {
             // Video is a subscription: refuse with a message (videoFailed, which also puts the switch back off) before the
             // camera or the connection is touched. Audio never comes through here.
             if (!(yield* entitlement.allowed)) {
-              yield* videoFailed(
-                "The camera is a subscription. Subscribe in the section below to use it."
-              )
+              yield* videoFailed(NEEDS_SUBSCRIPTION)
               return
             }
             const permitted = yield* camera.ensurePermission.pipe(
@@ -809,6 +812,7 @@ function makeSession() {
       setCamera: (facing) => request({ camera: facing }).pipe(Effect.asVoid),
       setQuality: (height) => request({ quality: height }).pipe(Effect.asVoid),
       setRate: (fps) => request({ rate: fps }).pipe(Effect.asVoid),
+      setPicture: (height, fps) => request({ quality: height, rate: fps }).pipe(Effect.asVoid),
       setFormat: (format) => request({ format }).pipe(Effect.asVoid),
       resetCamera,
       setVoiceProcessing: (on) =>
