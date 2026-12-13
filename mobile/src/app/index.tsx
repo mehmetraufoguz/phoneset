@@ -6,6 +6,7 @@ import { summarize } from "../core/presence"
 import { Session } from "../core/session"
 import { type PairedPc, PairedPcs } from "../core/storage"
 import { act, BRAND, useColors, useDiscovered, usePairedPcs, useSessionState } from "../ui/hooks"
+import { useRatingPrompt } from "../ui/ratingPrompt"
 import { canSwipeToForget, swipeToForget } from "../ui/swipeToForget"
 import { tappableRow } from "../ui/tappableRow"
 import { toolbarButton } from "../ui/toolbar"
@@ -24,6 +25,7 @@ export default function Home() {
   const nearby = useDiscovered()
   const visible = new Set(nearby.map((d) => d.id))
   const session = useSessionState()
+  useRatingPrompt(session._tag === "Idle")
 
   // One phone talks to one PC at a time, so "connected" is a property of the session.
   const connectedId = session._tag === "Connected" ? session.pc.id : null

@@ -6,3 +6,5 @@ export const INSTALL_URL = `${REPO_URL}#1-on-the-pc`
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
 export const SUPPORT_URL = "https://rauf.app/phoneset/support/"
 export const PRIVACY_URL = "https://rauf.app/phoneset/privacy/"
+/** Opens the App Store on the page for writing a review. */
+export const RATE_URL = "https://apps.apple.com/app/id6828815833?action=write-review"

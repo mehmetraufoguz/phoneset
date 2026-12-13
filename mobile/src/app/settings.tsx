@@ -2,10 +2,10 @@ import { Effect } from "effect"
 import * as Application from "expo-application"
 import { useRouter } from "expo-router"
 import { useState } from "react"
-import { Alert, ScrollView, Text, View } from "react-native"
+import { Alert, Platform, ScrollView, Text, View } from "react-native"
 import { CameraPrefs } from "../core/cameraPrefs"
 import { allowedAt, FREE_BUILD } from "../core/entitlement"
-import { PRIVACY_URL, REPO_URL, SUPPORT_URL } from "../core/links"
+import { PRIVACY_URL, RATE_URL, REPO_URL, SUPPORT_URL } from "../core/links"
 import { AUTO_DIM_OPTIONS, ScreenPrefs } from "../core/screenPrefs"
 import { Session } from "../core/session"
 import { act, useEntitlement, usePalette, useScreenChoices } from "../ui/hooks"
@@ -83,6 +83,9 @@ export default function Settings() {
         <NavRow p={p} label="Support" onPress={() => openUrl(SUPPORT_URL)} />
         <NavRow p={p} label="Privacy policy" onPress={() => openUrl(PRIVACY_URL)} />
         <NavRow p={p} label="Source code (MIT)" onPress={() => openUrl(REPO_URL)} />
+        {Platform.OS === "ios" ? (
+          <NavRow p={p} label="Rate phoneset" onPress={() => openUrl(RATE_URL)} />
+        ) : null}
       </View>
 
       <Text

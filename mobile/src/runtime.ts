@@ -2,6 +2,7 @@ import { Layer, ManagedRuntime } from "effect"
 import { CameraPrefs } from "./core/cameraPrefs"
 import { Entitlement } from "./core/entitlement"
 import { Presence } from "./core/presence"
+import { Rating } from "./core/ratingPrompt"
 import { ScreenPrefs } from "./core/screenPrefs"
 import { Session } from "./core/session"
 import { SocketFactory } from "./core/socket"
@@ -28,7 +29,7 @@ const PlatformLive = Layer.mergeAll(
 )
 
 /** Everything the UI can ask for: Session, PairedPcs and the platform services. */
-export const AppLayer = Presence.watcher.pipe(
+export const AppLayer = Layer.mergeAll(Presence.watcher, Rating.layer).pipe(
   Layer.provideMerge(Session.layer),
   Layer.provideMerge(Entitlement.layer),
   Layer.provideMerge(CameraPrefs.layer),

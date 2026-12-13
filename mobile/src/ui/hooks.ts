@@ -4,6 +4,7 @@ import { AppState, useColorScheme } from "react-native"
 import { Discovery } from "../core/discovery"
 import { Entitlement, type EntitlementState, type Offer } from "../core/entitlement"
 import type { StoreError } from "../core/errors"
+import { Rating } from "../core/ratingPrompt"
 import { DEFAULT_SCREEN, type ScreenChoices, ScreenPrefs } from "../core/screenPrefs"
 import { Session, type SessionState } from "../core/session"
 import { PairedPcs } from "../core/storage"
@@ -156,7 +157,11 @@ export function useStoreActions() {
   return {
     message,
     busy,
-    buy: (offer: Offer) => run(Entitlement.use((e) => e.buy(offer))),
+    buy: (offer: Offer) => {
+      // No rating prompt right after money has changed hands.
+      act(Rating.use((r) => r.holdOff))
+      run(Entitlement.use((e) => e.buy(offer)))
+    },
     restore: () => run(Entitlement.use((e) => e.restore)),
     redeemCode: () => run(Entitlement.use((e) => e.redeemCode)),
     manage: () => run(Entitlement.use((e) => e.manage))
