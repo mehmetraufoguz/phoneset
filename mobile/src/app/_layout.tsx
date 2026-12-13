@@ -1,6 +1,10 @@
 import { Stack } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 
+// A screen opened by a link (the PC's QR code read with the system camera) still has the home screen under it, so there
+// is always a way back.
+export const unstable_settings = { initialRouteName: "index" }
+
 export default function RootLayout() {
   return (
     <>

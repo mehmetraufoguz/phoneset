@@ -132,9 +132,9 @@ const offersEffect = Entitlement.use((e) => e.offers).pipe(
   Effect.orElseSucceed(() => [] as ReadonlyArray<Offer>)
 )
 
-/** The plans on sale with their prices; empty until the store has answered (or when it cannot be reached). */
-export const useOffers = (): ReadonlyArray<Offer> =>
-  useEffectValue(offersEffect, [] as ReadonlyArray<Offer>)
+/** The plans on sale with their prices: null until the store has answered, empty when it cannot be reached. */
+export const useOffers = (): ReadonlyArray<Offer> | null =>
+  useEffectValue<ReadonlyArray<Offer> | null>(offersEffect, null)
 
 /** The buttons of the subscription section: each runs against the store and shows its failure, never a cancel. */
 export function useStoreActions() {

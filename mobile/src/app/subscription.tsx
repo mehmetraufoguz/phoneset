@@ -44,9 +44,9 @@ export default function Subscription() {
 
       {held ? (
         <PrimaryButton label="Manage subscription" onPress={actions.manage} />
-      ) : offers.length === 0 ? (
+      ) : offers === null || offers.length === 0 ? (
         <Text style={{ color: p.sub, textAlign: "center", fontSize: 14 }}>
-          {state._tag === "Unknown" ? "Loading the plans…" : "The plans can't be shown right now."}
+          {offers === null ? "Loading the plans…" : "The plans can't be shown right now."}
         </Text>
       ) : (
         offers.map((offer) => (

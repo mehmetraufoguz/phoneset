@@ -36,7 +36,8 @@ export default function SessionScreen() {
   // in the notification. Only these buttons end it.
   const disconnect = () => {
     act(Session.use((s) => s.stop))
-    router.back()
+    if (router.canGoBack()) router.back()
+    else router.replace("/")
   }
 
   // Dim screen: a black cover over the controls while the camera runs. It starts by itself after `autoDimSeconds` without

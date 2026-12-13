@@ -20,9 +20,16 @@ export default function Pair() {
   const [address, setAddress] = useState("")
   const [showAddress, setShowAddress] = useState(false)
 
+  // The connected screen goes straight on top of the home screen, wherever pairing was started from: its back button
+  // and Disconnect then lead to the list of PCs, not to the help or to nowhere.
+  const openSession = () => {
+    router.dismissTo("/")
+    router.push("/session")
+  }
+
   const begin = (target: Target) => {
     act(Session.use((s) => s.start(target)))
-    router.replace("/session")
+    openSession()
   }
 
   const withCode = (go: (code: string) => void) => {
@@ -76,7 +83,8 @@ export default function Pair() {
             text: "Pair",
             onPress: () => {
               act(Session.use((s) => s.start({ kind: "qr", link: parsed })))
-              router.replace("/session")
+              router.dismissTo("/")
+              router.push("/session")
             }
           }
         ])
