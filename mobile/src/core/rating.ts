@@ -6,7 +6,7 @@
  * Never while streaming, never after a failed connection, at most once for a version, and the three days are counted
  * again from nothing after each ask. The system itself shows its prompt at most three times a year.
  */
-import type { SessionState } from "./session"
+import { NEEDS_SUBSCRIPTION, type SessionState } from "./session"
 
 export const GOOD_SESSION_MS = 10 * 60 * 1000
 export const GOOD_DAYS_NEEDED = 3
@@ -86,7 +86,9 @@ export const observe = (
   if (state._tag !== "Connected") return { watch: NO_WATCH, event: "none" }
 
   const streaming = state.mic.on || state.speaker.on || state.video.on
-  const error = Boolean(state.mic.error || state.speaker.error || state.video.error)
+  // Being told the camera needs a subscription is not the app failing.
+  const video = state.video.error === NEEDS_SUBSCRIPTION ? null : state.video.error
+  const error = Boolean(state.mic.error || state.speaker.error || video)
   const since = streaming && !error ? (watch.since ?? now) : null
   const good = !watch.counted && since !== null && now - since >= GOOD_SESSION_MS
   return {

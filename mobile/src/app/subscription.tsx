@@ -49,14 +49,17 @@ export default function Subscription() {
           {offers === null ? "Loading the plans…" : "The plans can't be shown right now."}
         </Text>
       ) : (
-        offers.map((offer) => (
-          <PrimaryButton
-            key={offer.plan}
-            label={`${PLAN_NAME[offer.plan]} · ${offer.price}`}
-            disabled={actions.busy}
-            onPress={() => actions.buy(offer)}
-          />
-        ))
+        // The store answers in no fixed order: the shorter plan always comes first.
+        [...offers]
+          .sort((a, b) => Number(b.plan === "monthly") - Number(a.plan === "monthly"))
+          .map((offer) => (
+            <PrimaryButton
+              key={offer.plan}
+              label={`${PLAN_NAME[offer.plan]} · ${offer.price}`}
+              disabled={actions.busy}
+              onPress={() => actions.buy(offer)}
+            />
+          ))
       )}
 
       {held ? null : (
