@@ -1,11 +1,11 @@
 import { Effect, Layer, Queue, Stream } from "effect"
-import { requireOptionalNativeModule } from "expo"
 import { AudioContext, AudioManager, AudioRecorder } from "react-native-audio-api"
 import { AudioIO, type AudioOptions, type Player } from "../core/audio"
 import { FRAME_SAMPLES, SAMPLE_RATE } from "../core/constants"
 import { AudioError } from "../core/errors"
 import { fadeIn, JitterTarget } from "../core/jitter"
 import { Chunker, deinterleaveStereo, floatToS16, Resampler } from "../core/pcm"
+import { holdWifi } from "./wifi"
 
 const audioError = (message: string) => (cause: unknown) =>
   new AudioError({ message: cause instanceof Error ? `${message} ${cause.message}` : message })
@@ -14,17 +14,6 @@ const audioError = (message: string) => (cause: unknown) =>
 
 let voiceProcessing = false
 let sessionUsers = 0
-
-// Android only: keeps Wi-Fi out of power saving while sound is streaming. With the screen off the radio otherwise hands
-// frames over in groups about every 100 ms. Not present on iOS, nor in a build made before it was added.
-const wifi = requireOptionalNativeModule<{ setWifiLock?(on: boolean): boolean }>("PhonesetCamera")
-const holdWifi = (on: boolean) => {
-  try {
-    wifi?.setWifiLock?.(on)
-  } catch {
-    // Not worth failing the stream for.
-  }
-}
 
 const applySessionOptions = Effect.try({
   try: () => {
@@ -54,18 +43,28 @@ const configure = (options: AudioOptions) => {
 const useSession = Effect.acquireRelease(
   Effect.gen(function* () {
     if (sessionUsers++ === 0) {
-      holdWifi(true)
-      yield* applySessionOptions
-      yield* Effect.tryPromise({
-        try: () => AudioManager.setAudioSessionActivity(true),
-        catch: audioError("Couldn't start the audio session.")
-      })
+      holdWifi("audio", true)
+      yield* applySessionOptions.pipe(
+        Effect.andThen(
+          Effect.tryPromise({
+            try: () => AudioManager.setAudioSessionActivity(true),
+            catch: audioError("Couldn't start the audio session.")
+          })
+        ),
+        // A start that failed is never released, so it is taken back here: the next stream sets the session up again.
+        Effect.tapError(() =>
+          Effect.sync(() => {
+            sessionUsers--
+            holdWifi("audio", false)
+          })
+        )
+      )
     }
   }),
   () =>
     Effect.promise(async () => {
       if (--sessionUsers === 0) {
-        holdWifi(false)
+        holdWifi("audio", false)
         await AudioManager.setAudioSessionActivity(false).catch(() => {})
       }
     })
@@ -227,7 +226,8 @@ const openPlayer = Effect.gen(function* () {
         enqueue(left, right)
 
         // Clock drift or a burst after a stall: drop the oldest queued audio, not the playing buffer.
-        while ((queued * 1000) / SAMPLE_RATE > target + HEADROOM_MS && queue.length > 2) {
+        const limit = jitter.held(now) + HEADROOM_MS
+        while ((queued * 1000) / SAMPLE_RATE > limit && queue.length > 2) {
           const victim = queue[1]
           if (victim === undefined) break
           node.dequeueBuffer(victim.id)

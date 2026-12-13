@@ -20,6 +20,8 @@ export class JitterTarget {
   private last = 0
   private extra = 0
   private extraAt = 0
+  private kept = 0
+  private keptAt = 0
 
   /** A frame arrived at `now` (milliseconds). */
   arrive(now: number): void {
@@ -52,6 +54,16 @@ export class JitterTarget {
     }
     const want = worst * 1.15 + 15 + this.decayed(now)
     return Math.max(MIN_CUSHION_MS, Math.min(MAX_CUSHION_MS, Math.round(want)))
+  }
+
+  /**
+   * The cushion the queue may still be holding at `now`: it rises with the target at once and follows it down by only
+   * 10 ms a second, slower than playback drains the queue, so audio already queued is played and not thrown away.
+   */
+  held(now: number): number {
+    this.kept = Math.max(this.target(now), this.kept - ((now - this.keptAt) / 1000) * 10)
+    this.keptAt = now
+    return this.kept
   }
 
   /** The extra cushion after an underrun fades by 10 ms a second. */

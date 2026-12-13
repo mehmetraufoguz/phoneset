@@ -10,6 +10,7 @@ import {
 } from "../core/camera"
 import { VIDEO_QUALITY, VIDEO_WINDOW } from "../core/constants"
 import { CameraError, TransportError } from "../core/errors"
+import { holdWifi } from "./wifi"
 
 // The native module in modules/phoneset-camera: CameraX on Android, AVFoundation on iOS. Where it is
 // missing (a development build made before it was added) the camera is simply not offered.
@@ -149,8 +150,13 @@ export const CameraLive = Layer.succeed(CameraIO, {
             module.start(facing, mode.width, mode.height, mode.fps, VIDEO_QUALITY, mode.codec),
           catch: failure("The camera didn't start.")
         }),
-        () => Effect.sync(() => module.stop())
+        () =>
+          Effect.sync(() => {
+            holdWifi("camera", false)
+            module.stop()
+          })
       )
+      holdWifi("camera", true)
       return {
         next: Effect.tryPromise({
           try: () => module.nextFrame(),
